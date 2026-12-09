@@ -249,26 +249,27 @@ def main():
 
     state = load_state()
     if state is None:
-        state = {"offset": 0}
+        state = {}
+
+    initialized = bool(state.get("initialized"))
+    # Понимаем и новый формат (last_post_id), и старый (offset).
+    last_post_id = int(state.get("last_post_id") or state.get("offset") or 0)
 
     posts = fetch_channel_posts()
 
-    if state["offset"] == 0:
+    if not initialized:
         if posts:
-            state["offset"] = max(p["message_id"] for p in posts)
-            save_state(state)
-            commit_state("crossposter: первичная настройка (пропуск старой истории)")
-            print(
-                f"Первый запуск: запомнил позицию {state['offset']}, "
-                "старые посты пропущены."
-            )
-        else:
-            save_state(state)
-            commit_state("crossposter: первичная настройка (пропуск старой истории)")
-            print("Первый запуск: запомнил позицию 0, старые посты пропущены.")
+            last_post_id = max(p["message_id"] for p in posts)
+        state = {"initialized": True, "last_post_id": last_post_id}
+        save_state(state)
+        commit_state("crossposter: первичная настройка (пропуск старой истории)")
+        print(
+            f"Первый запуск: запомнил позицию {last_post_id}, "
+            "старые посты пропущены."
+        )
         return
 
-    fresh = [p for p in posts if p["message_id"] > state["offset"]]
+    fresh = [p for p in posts if p["message_id"] > last_post_id]
     fresh.sort(key=lambda p: p["message_id"])
 
     published = 0
@@ -277,11 +278,15 @@ def main():
             published += 1
 
     if fresh:
-        state["offset"] = max(p["message_id"] for p in fresh)
+        state = {
+            "initialized": True,
+            "last_post_id": max(p["message_id"] for p in fresh),
+        }
         save_state(state)
         commit_state("crossposter: обновление state.json")
 
     print(f"Обработано постов: {len(fresh)}, опубликовано: {published}.")
+
 
 
 if __name__ == "__main__":
