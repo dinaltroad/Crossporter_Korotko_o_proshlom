@@ -38,7 +38,9 @@ MAX_CHAT_ID = os.environ.get("MAX_CHAT_ID", "").strip()
 STATE_FILE = "state.json"
 
 # Приписка, добавляемая в VK-пост, когда фото выложить не удалось.
-PHOTO_NOTE = "\n\n📷 Фото смотрите в нашем Telegram-канале"
+def photo_note(msg_id):
+    channel = TG_CHANNEL.lstrip("@")
+    return f"\n\n📷 Фото — в Telegram-канале: https://t.me/{channel}/{msg_id}"
 
 
 class VKError(Exception):
@@ -169,7 +171,7 @@ def post_to_vk(text, attachments):
     return False
 
 
-def publish_in_vk(caption, photo_paths):
+def publish_in_vk(caption, photo_paths, msg_id=None):
     """Пытается опубликовать пост с фото; при отказе загрузки фото - текстом."""
     group_id = int(VK_GROUP_ID)
     attachments = []
@@ -193,8 +195,9 @@ def publish_in_vk(caption, photo_paths):
             attachments = []
 
     text = (caption or "").strip()
+     note = photo_note(msg_id) if msg_id else "\n\n📷 Фото смотрите в нашем Telegram-канале"
     if not attachments:
-        text = (text + PHOTO_NOTE).strip() if text else PHOTO_NOTE.strip()
+        text = (text + note).strip() if text else note.strip()
     if not text:
         text = "📷 Новая запись из Telegram-канала"
     return post_to_vk(text, attachments)
@@ -220,7 +223,7 @@ def process_post(cp):
 
     print(f"Публикую: {shorten(text.replace(chr(10), ' '))} (фото: {len(photo_paths)})")
 
-    ok = publish_in_vk(text, photo_paths)
+    ok = publish_in_vk(text, photo_paths, msg_id)
 
     # MAX публикуем только если заданы оба секрета; без них молча пропускаем.
     if MAX_TOKEN and MAX_CHAT_ID:
