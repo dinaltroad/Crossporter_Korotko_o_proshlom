@@ -50,8 +50,8 @@ class VKError(Exception):
 
 def tg_call(method, **params):
     r = requests.get(
-        f"{TG_API}/{method}",
-        params={"access_token": TG_TOKEN, **params},
+        f"{TG_API}/bot{TG_TOKEN}/{method}",
+        params=params,
         timeout=30,
     )
     r.raise_for_status()
@@ -59,6 +59,7 @@ def tg_call(method, **params):
     if not data.get("ok"):
         raise RuntimeError(f"Telegram {method}: {data}")
     return data["result"]
+
 
 
 def vk_call(method, **params):
