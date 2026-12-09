@@ -1,36 +1,38 @@
-name: crosspost
-permissions:
-  contents: write
+name: Crossposter
+
 on:
   schedule:
-    - cron: "*/5 * * * *"    # каждые 5 минут
-  workflow_dispatch: {}      # и вручную — для тестов
-concurrency:
-  group: crosspost           # не даём двум запускам работать одновременно
-  cancel-in-progress: false
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
 jobs:
   crosspost:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - name: Git identity
-        run: |
-          git config user.name "crossposter-bot"
-          git config user.email "crossposter-bot@users.noreply.github.com"
+
       - uses: actions/setup-python@v5
-        with: {python-version: "3.12"}
-      - run: pip install requests
-      - run: python crossposter.py
+        with:
+          python-version: "3.11"
+
+      - name: Установка зависимостей
+        run: pip install requests
+
+      - name: Запуск кросспостера
+        run: python crossposter.py
         env:
-          TG_BOT_TOKEN: ${{ secrets.CROSSPOST_TG_TOKEN }}
-          TG_CHANNEL_ID: ${{ secrets.CROSSPOST_CHANNEL_ID }}
+          CROSSPOST_TG_TOKEN: ${{ secrets.CROSSPOST_TG_TOKEN }}
+          CROSSPOST_CHANNEL_ID: ${{ secrets.CROSSPOST_CHANNEL_ID }}
           VK_TOKEN: ${{ secrets.VK_TOKEN }}
           VK_GROUP_ID: ${{ secrets.VK_GROUP_ID }}
-          MAX_TOKEN: ${{ secrets.MAX_TOKEN }}
-          MAX_CHAT_ID: ${{ secrets.MAX_CHAT_ID }}
-      - name: Commit state
+
+      - name: Коммит state.json
         run: |
+          git config user.name "crossposter-bot"
+          git config user.email "actions@github.com"
           git add state.json
-          git commit -m "crossposter: state update" || echo "Изменений нет"
+          git diff --cached --quiet || git commit -m "crossposter: обновление позиции"
           git push
