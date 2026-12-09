@@ -2,7 +2,7 @@ name: Crossposter
 
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: '*/5 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -12,27 +12,26 @@ jobs:
   crosspost:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
+      - name: Setup Python
+        uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: '3.11'
 
-      - name: Установка зависимостей
+      - name: Install requests
         run: pip install requests
 
-      - name: Запуск кросспостера
-        run: python crossposter.py
+      - name: Configure git identity
+        run: |
+          git config user.name "crossposter-bot"
+          git config user.email "crossposter-bot@users.noreply.github.com"
+
+      - name: Run crossposter
         env:
           CROSSPOST_TG_TOKEN: ${{ secrets.CROSSPOST_TG_TOKEN }}
           CROSSPOST_CHANNEL_ID: ${{ secrets.CROSSPOST_CHANNEL_ID }}
           VK_TOKEN: ${{ secrets.VK_TOKEN }}
           VK_GROUP_ID: ${{ secrets.VK_GROUP_ID }}
-
-      - name: Коммит state.json
-        run: |
-          git config user.name "crossposter-bot"
-          git config user.email "actions@github.com"
-          git add state.json
-          git diff --cached --quiet || git commit -m "crossposter: обновление позиции"
-          git push
+        run: python crossposter.py
