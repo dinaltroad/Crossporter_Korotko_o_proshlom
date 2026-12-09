@@ -195,12 +195,13 @@ def publish_in_vk(caption, photo_paths, msg_id=None):
             attachments = []
 
     text = (caption or "").strip()
-     note = photo_note(msg_id) if msg_id else "\n\n📷 Фото смотрите в нашем Telegram-канале"
+    note = photo_note(msg_id) if msg_id else "\n\n📷 Фото смотрите в нашем Telegram-канале"
     if not attachments:
         text = (text + note).strip() if text else note.strip()
     if not text:
         text = "📷 Новая запись из Telegram-канала"
     return post_to_vk(text, attachments)
+
 
 
 def shorten(s, n=80):
